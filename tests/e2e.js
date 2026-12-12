@@ -354,7 +354,8 @@ async function openDrug(page, hash) {
     await p.route(/pug_view\/data\/compound\/\d+\/JSON\?heading=Record\+Description/, (route) => json(route, 200, descJson('Naproxen is a changed description for testing.')));
     await p.goto(BASE + '#/drug/naproxen');
     await p.waitForFunction(LOADED, null, { timeout: 60000 });
-    const v = await p.evaluate(() => ({ note: document.querySelector('.tr-note').textContent, en: document.querySelector('.desc-en').textContent }));
+    // 경고(.tr-note)가 아예 없을 때도 점검이 멈추지 않고 FAIL로 기록되게 한다
+    const v = await p.evaluate(() => ({ note: document.querySelector('.tr-note')?.textContent ?? '', en: document.querySelector('.desc-en')?.textContent ?? '' }));
     check('원문 변경 → 번역과 달라졌다는 경고 + 최신 원문 표시', /달라졌어요/.test(v.note) && /changed description/.test(v.en), JSON.stringify(v));
     await c.close();
   }
