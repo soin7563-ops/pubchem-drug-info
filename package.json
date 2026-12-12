@@ -1,0 +1,12 @@
+{
+  "name": "pubchem-drug-info",
+  "version": "1.0.0",
+  "private": true,
+  "description": "생활 속 약물 정보 (앱 실행에는 필요 없고, 자동 점검 tests/e2e.js 실행용)",
+  "scripts": {
+    "test": "node tests/e2e.js"
+  },
+  "devDependencies": {
+    "playwright-core": "1.49.1"
+  }
+}

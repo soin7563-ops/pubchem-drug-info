@@ -1,0 +1,417 @@
+:root {
+  --bg: #f4f6f8;
+  --surface: #ffffff;
+  --surface-2: #eef1f4;
+  --text: #17202b;
+  --muted: #5a6474;
+  --line: #dde2e8;
+  --accent: #0f6e6a;
+  --accent-ink: #ffffff;
+  --accent-soft: #e2f2f1;
+  --warn: #9a5b00;
+  --warn-soft: #fff4e0;
+  --danger: #b3261e;
+  --danger-soft: #fdecea;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.06), 0 6px 18px rgba(16, 24, 40, 0.06);
+  --radius: 14px;
+  color-scheme: light;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #0f1418;
+    --surface: #182027;
+    --surface-2: #222c35;
+    --text: #e8edf2;
+    --muted: #a2adb9;
+    --line: #2c3742;
+    --accent: #4fc2bb;
+    --accent-ink: #062523;
+    --accent-soft: #143331;
+    --warn: #f0b85a;
+    --warn-soft: #3a2a10;
+    --danger: #ff8a80;
+    --danger-soft: #3a1a18;
+    --shadow: none;
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", "Malgun Gothic", "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+h1, h2, p, figure, blockquote { margin: 0; }
+
+a { color: var(--accent); }
+
+button, input { font: inherit; color: inherit; }
+
+/* ---------- 상단 바 ---------- */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--line);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.topbar-note { font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+
+a:focus-visible, button:focus-visible, input:focus-visible, summary:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 24px 16px 40px;
+}
+
+main:focus { outline: none; }
+
+.muted { color: var(--muted); }
+
+.en { font-size: 0.8em; font-weight: 600; color: var(--muted); }
+
+/* ---------- 버튼, 입력 ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 2px solid transparent;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn--primary { background: var(--accent); color: var(--accent-ink); }
+
+.btn--ghost { background: var(--surface); border-color: var(--line); }
+
+.btn--ghost:hover { border-color: var(--accent); }
+
+/* ---------- 처음 화면 ---------- */
+.hero { text-align: center; padding: 8px 0 28px; }
+
+.hero h1 { font-size: clamp(1.5rem, 4.8vw, 2.1rem); line-height: 1.35; margin-bottom: 10px; }
+
+.lead { color: var(--muted); max-width: 640px; margin: 0 auto; }
+
+.search {
+  margin: 0;
+  padding: 16px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.search label { display: block; font-weight: 700; margin-bottom: 8px; }
+
+.search-row { display: flex; gap: 8px; }
+
+.search input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  background: var(--bg);
+  border: 2px solid var(--line);
+  border-radius: 12px;
+}
+
+.search input:focus { border-color: var(--accent); }
+
+.hint { margin-top: 8px; font-size: 0.86rem; color: var(--muted); }
+
+.form-msg {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.section-title { font-size: 1.15rem; margin-bottom: 12px; }
+
+.drug-grid {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(165px, 1fr));
+  gap: 10px;
+}
+
+.drug-card {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  height: 100%;
+  padding: 14px;
+  background: var(--surface);
+  border: 2px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 0.15s, transform 0.15s;
+}
+
+.drug-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+
+.tag {
+  align-self: flex-start;
+  display: inline-block;
+  padding: 1px 9px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+.drug-ko { margin-top: 6px; font-size: 1.05rem; font-weight: 800; }
+
+.drug-en { font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- 약물 화면 ---------- */
+.back { display: block; width: fit-content; margin-bottom: 12px; font-weight: 700; text-decoration: none; }
+
+.drug-head { margin-bottom: 18px; }
+
+.drug-head h1 { margin-top: 6px; font-size: clamp(1.5rem, 5vw, 2rem); line-height: 1.3; }
+
+.meta { margin-top: 4px; color: var(--muted); font-size: 0.92rem; }
+
+.overview {
+  display: grid;
+  grid-template-columns: 300px 1fr;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+
+.structure, .desc, .panel {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.structure { padding: 12px; align-self: start; }
+
+/* PubChem 구조 그림은 흰 바탕이라 어두운 테마에서도 흰 상자 위에 둔다 */
+.structure-box {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  background: #fff;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.structure-box img { display: block; width: 100%; height: auto; }
+
+.structure figcaption { margin-top: 8px; font-size: 0.82rem; color: var(--muted); text-align: center; }
+
+.skeleton { background: linear-gradient(90deg, var(--surface-2), var(--line), var(--surface-2)); background-size: 200% 100%; animation: shimmer 1.2s infinite; }
+
+@keyframes shimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+
+.desc, .panel { padding: 18px; }
+
+.desc h2, .panel h2 { font-size: 1.12rem; margin-bottom: 10px; }
+
+.desc-label { margin-top: 12px; font-size: 0.78rem; font-weight: 800; color: var(--muted); letter-spacing: 0.02em; }
+
+.desc h2 + .desc-label, .desc h2 + .tr-warn + .desc-label { margin-top: 0; }
+
+.desc-ko { margin-top: 4px; font-size: 1.02rem; line-height: 1.75; }
+
+.desc-en {
+  margin-top: 4px;
+  padding: 10px 14px;
+  border-left: 4px solid var(--accent);
+  background: var(--surface-2);
+  border-radius: 0 10px 10px 0;
+  font-size: 0.92rem;
+  color: var(--muted);
+  line-height: 1.6;
+  word-break: normal;
+}
+
+.tr-note { margin-top: 8px; font-size: 0.82rem; color: var(--muted); }
+
+.kr-note {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  font-size: 0.86rem;
+}
+
+.kr-note strong { color: var(--warn); }
+
+.src { margin-top: 10px; font-size: 0.85rem; color: var(--muted); }
+
+.loading { color: var(--muted); }
+
+.panel { margin-bottom: 16px; }
+
+.panel-note { margin-bottom: 12px; font-size: 0.86rem; color: var(--muted); }
+
+.table-wrap { overflow-x: auto; }
+
+.props { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
+
+.props th, .props td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+
+.props th { width: 38%; font-weight: 700; }
+
+.props th .en { display: block; font-weight: 500; font-size: 0.76rem; }
+
+.props .mono { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.86rem; word-break: break-all; }
+
+/* 이 화면에 쓰인 API 요청 */
+.api-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+
+.api-list li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+
+.api-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+
+.api-label { font-weight: 700; font-size: 0.9rem; }
+
+.api-status { flex: none; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
+
+.api-status--ok { color: var(--accent); }
+
+.api-status--bad { color: var(--danger); }
+
+.api-list code { display: block; margin-top: 4px; font-size: 0.76rem; word-break: break-all; }
+
+.api-list code a { color: var(--muted); }
+
+.tr-warn {
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 700;
+}
+
+.drug .search { margin-top: 16px; margin-bottom: 16px; }
+
+.ghs-scope { margin-top: -6px; }
+
+.notice {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--warn-soft);
+  color: var(--warn);
+  font-weight: 600;
+}
+
+.form-msg a { color: inherit; font-weight: 800; }
+
+.ghs-list { display: grid; gap: 10px; }
+
+.ghs-card { padding: 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--bg); }
+
+.ghs-src { font-weight: 800; font-size: 0.92rem; }
+
+.ghs-src span { display: block; font-weight: 500; font-size: 0.82rem; color: var(--muted); }
+
+.pictos { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 10px; }
+
+.picto { width: 76px; text-align: center; }
+
+.picto img { display: block; width: 56px; height: 56px; margin: 0 auto; padding: 3px; background: #fff; border-radius: 8px; }
+
+.picto figcaption { margin-top: 2px; font-size: 0.72rem; font-weight: 700; line-height: 1.3; }
+
+.picto figcaption span { display: block; font-weight: 500; color: var(--muted); }
+
+.signal { margin-top: 10px; font-weight: 800; }
+
+.signal--danger { color: var(--danger); }
+
+.signal--warning { color: var(--warn); }
+
+.hazards { margin: 8px 0 0; padding-left: 1.2em; font-size: 0.88rem; word-break: normal; }
+
+.pcodes, .ghs-notes { margin-top: 8px; font-size: 0.8rem; color: var(--muted); word-break: normal; }
+
+.ghs-notes summary { cursor: pointer; font-weight: 700; }
+
+.ghs-notes p { margin-top: 4px; }
+
+.more { margin-top: 10px; }
+
+.more summary { cursor: pointer; font-weight: 700; margin-bottom: 10px; }
+
+.error {
+  padding: 14px;
+  border-radius: 12px;
+  background: var(--danger-soft);
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.error .btn { margin-top: 10px; color: var(--text); }
+
+/* ---------- 바닥글 ---------- */
+.foot {
+  padding: 18px 16px 28px;
+  text-align: center;
+  font-size: 0.82rem;
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+}
+
+.foot p + p { margin-top: 4px; }
+
+/* ---------- 좁은 화면 ---------- */
+@media (max-width: 680px) {
+  .overview { grid-template-columns: 1fr; }
+  .structure { max-width: 320px; width: 100%; margin: 0 auto; }
+  .props th { width: 45%; }
+  .search-row { flex-direction: column; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}

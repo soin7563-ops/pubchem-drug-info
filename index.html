@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>생활 속 약물 정보 · PubChem</title>
+  <meta name="description" content="상비약 10종의 구조, 설명, 분자 특성, GHS 안전성 분류를 PubChem 공식 API로 실시간 조회하는 학습용 웹앱">
+  <link rel="icon" href="assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/">
+      <img src="assets/icon.svg" alt="" width="28" height="28">
+      <span>생활 속 약물 정보</span>
+    </a>
+    <span class="topbar-note">PubChem API</span>
+  </header>
+
+  <main id="app" tabindex="-1">
+    <noscript>이 앱은 JavaScript가 켜져 있어야 동작해요.</noscript>
+  </main>
+
+  <footer class="foot">
+    <p>학습용 앱이에요. 의학적 조언이 아니며, 약은 제품 설명서를 따르고 의사·약사와 상담하세요.</p>
+    <p>
+      데이터: <a href="https://pubchem.ncbi.nlm.nih.gov/" target="_blank" rel="noopener noreferrer">PubChem</a>(NCBI) 공식 API
+      <a href="https://pubchem.ncbi.nlm.nih.gov/docs/pug-rest" target="_blank" rel="noopener noreferrer">PUG REST</a>,
+      <a href="https://pubchem.ncbi.nlm.nih.gov/docs/pug-view" target="_blank" rel="noopener noreferrer">PUG View</a>
+      · 요청은 0.3초 간격(PubChem 규칙: 초당 5회 이하)으로 보내요.
+    </p>
+    <p>GHS 그림문자: Wikimedia Commons(퍼블릭 도메인)</p>
+  </footer>
+
+  <script src="drugs.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

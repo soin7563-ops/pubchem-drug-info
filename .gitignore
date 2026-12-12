@@ -1,0 +1,18 @@
+# 비밀 값과 개인 파일은 올리지 않는다
+.env
+.env.*
+*.key
+
+# 자동 점검(npm install, 화면 캡처) 결과물
+node_modules/
+tests/shots/
+*.log
+
+# 에이전트·에디터·OS가 만드는 파일
+.omc/
+.claude/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
