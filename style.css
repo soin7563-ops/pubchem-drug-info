@@ -254,14 +254,10 @@ main:focus { outline: none; }
 
 .desc h2, .panel h2 { font-size: 1.12rem; margin-bottom: 10px; }
 
-.desc-label { margin-top: 12px; font-size: 0.78rem; font-weight: 800; color: var(--muted); letter-spacing: 0.02em; }
-
-.desc h2 + .desc-label, .desc h2 + .tr-warn + .desc-label { margin-top: 0; }
-
-.desc-ko { margin-top: 4px; font-size: 1.02rem; line-height: 1.75; }
+.desc-ko { font-size: 1.02rem; line-height: 1.75; }
 
 .desc-en {
-  margin-top: 4px;
+  margin-top: 12px;
   padding: 10px 14px;
   border-left: 4px solid var(--accent);
   background: var(--surface-2);
@@ -292,6 +288,8 @@ main:focus { outline: none; }
 
 .panel-note { margin-bottom: 12px; font-size: 0.86rem; color: var(--muted); }
 
+.panel-note:has(+ .panel-points) { margin-bottom: 4px; }
+
 .table-wrap { overflow-x: auto; }
 
 .props { width: 100%; border-collapse: collapse; font-size: 0.94rem; }
@@ -304,24 +302,10 @@ main:focus { outline: none; }
 
 .props .mono { font-family: ui-monospace, Consolas, "Courier New", monospace; font-size: 0.86rem; word-break: break-all; }
 
-/* 이 화면에 쓰인 API 요청 */
-.api-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+/* 안전성 분류 안내의 주의 항목: '기본 특성' 안내문과 같은 글씨, 앞에 점 */
+.panel-points { margin: 0 0 12px; padding-left: 1.2em; font-size: 0.86rem; color: var(--muted); }
 
-.api-list li { padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
-
-.api-row { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
-
-.api-label { font-weight: 700; font-size: 0.9rem; }
-
-.api-status { flex: none; font-size: 0.8rem; font-weight: 800; color: var(--muted); }
-
-.api-status--ok { color: var(--accent); }
-
-.api-status--bad { color: var(--danger); }
-
-.api-list code { display: block; margin-top: 4px; font-size: 0.76rem; word-break: break-all; }
-
-.api-list code a { color: var(--muted); }
+.panel-points li + li { margin-top: 2px; }
 
 .tr-warn {
   margin: 0 0 10px;
@@ -333,8 +317,6 @@ main:focus { outline: none; }
 }
 
 .drug .search { margin-top: 16px; margin-bottom: 16px; }
-
-.ghs-scope { margin-top: -6px; }
 
 .notice {
   margin-bottom: 16px;

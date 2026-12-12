@@ -48,7 +48,7 @@
   class ApiError extends Error {
     constructor(kind, message, status) {
       super(message);
-      this.kind = kind; // notfound | empty | badrequest | busy | timeout | network | server | bad
+      this.kind = kind; // notfound | badrequest | busy | timeout | network | server | bad
       this.status = status;
     }
   }
@@ -213,35 +213,9 @@
     return h('a', { href: url, target: '_blank', rel: 'noopener noreferrer' }, text);
   }
 
-  /* ---------- '이 화면에 쓰인 API 요청' 기록 ---------- */
-  const STATUS_TEXT = {
-    notfound: '정보 없음 (404)', empty: '결과 없음', badrequest: '잘못된 요청 (400)', busy: '서버 혼잡 (503)', timeout: '시간 초과',
-    network: '연결 실패', server: '서버 오류', bad: '응답 해석 실패', image: '불러오기 실패',
-  };
-
-  function logCall(list, label, url) {
-    const reused = cache.has(url);
-    const status = h('span', { class: 'api-status' }, '요청 중…');
-    list.append(h('li', null,
-      h('div', { class: 'api-row' }, h('span', { class: 'api-label' }, label), status),
-      h('code', null, safeLink(url, url))));
-    return {
-      ok() {
-        status.textContent = reused ? '성공 · 저장된 응답 재사용' : '성공';
-        status.className = 'api-status api-status--ok';
-      },
-      fail(err) {
-        const kind = err && err.kind;
-        status.textContent = STATUS_TEXT[kind] || '실패';
-        status.className = `api-status ${kind === 'notfound' || kind === 'empty' ? 'api-status--none' : 'api-status--bad'}`;
-      },
-    };
-  }
-
-  // JSON 요청을 보내면서 기록에도 남긴다. validate는 응답이 쓸 만한지 확인하고, 아니면 오류를 던진다.
-  function track(list, label, url, validate) {
-    const entry = logCall(list, label, url);
-    const p = getJSON(url).then((json) => {
+  // JSON을 받아 validate로 쓸 만한지 확인한다. 쓸 수 없으면 오류를 던진다.
+  function fetchJSON(url, validate) {
+    return getJSON(url).then((json) => {
       if (validate) {
         try {
           validate(json);
@@ -252,8 +226,6 @@
       }
       return json;
     });
-    p.then(() => entry.ok(), (err) => entry.fail(err));
-    return p;
   }
 
   function errorBox(message, retry) {
@@ -364,23 +336,16 @@
     const meta = h('p', { class: 'meta', 'aria-live': 'polite' }, 'PubChem에서 찾는 중…');
     const head = h('header', { class: 'drug-head' }, h('a', { class: 'back', href: '#/' }, '← 목록으로'), tagSlot, title, meta);
 
-    const figure = h('figure', { class: 'structure' }, h('div', { class: 'structure-box skeleton' }), h('figcaption', null, '2D 분자 구조 · PubChem'));
+    const figure = h('figure', { class: 'structure' }, h('div', { class: 'structure-box skeleton' }), h('figcaption', null, '2D 분자 구조'));
     const descBox = h('div', { class: 'desc' }, h('h2', null, '어떤 약인가요?'), h('p', { class: 'loading' }, '설명을 불러오는 중…'));
     const propsBox = h('section', { class: 'panel' }, h('h2', null, '기본 특성'), h('p', { class: 'loading' }, '분자 특성을 불러오는 중…'));
     const ghsBox = h('section', { class: 'panel' }, h('h2', null, '안전성 분류 (GHS)'), h('p', { class: 'loading' }, '안전성 분류를 불러오는 중…'));
-    // 기술 정보(API 요청)는 내용을 다 본 뒤 맨 아래에서 한곳에 모아 보여 준다
-    const apiList = h('ol', { class: 'api-list' });
-    const apiPanel = h('section', { class: 'panel api-panel' },
-      h('h2', null, '이 화면에 쓰인 API 요청'),
-      h('p', { class: 'panel-note' }, 'PubChem 공식 API(PUG REST, PUG View)를 0.3초 간격으로 호출했어요. 주소를 누르면 응답 원본을 새 창에서 볼 수 있어요.'),
-      apiList);
-    const call = (label, url, validate) => track(apiList, label, url, validate);
     const hasProps = (json) => {
-      // HTTP 200이지만 결과가 비어 있는 경우 (404와 구분해 기록한다)
-      if (!((json.PropertyTable && json.PropertyTable.Properties) || []).length) throw new ApiError('empty', '검색 결과 없음');
+      // HTTP 200이지만 결과가 비어 있는 경우도 '찾지 못함'으로 본다
+      if (!((json.PropertyTable && json.PropertyTable.Properties) || []).length) throw new ApiError('notfound', '검색 결과 없음');
     };
 
-    fill(app, h('article', { class: 'drug' }, head, h('div', { class: 'overview' }, figure, descBox), propsBox, ghsBox, apiPanel));
+    fill(app, h('article', { class: 'drug' }, head, h('div', { class: 'overview' }, figure, descBox), propsBox, ghsBox));
     window.scrollTo(0, 0);
 
     const retry = () => {
@@ -388,7 +353,7 @@
       app.focus({ preventScroll: true }); // 다시 그린 화면의 처음부터 읽도록
     };
 
-    call('이름으로 CID·분자 특성 찾기 (PUG REST)', urls.props(query), hasProps).then((json) => {
+    fetchJSON(urls.props(query), hasProps).then((json) => {
       if (!alive()) return;
       const list = json.PropertyTable.Properties;
       const p = list[0];
@@ -412,14 +377,14 @@
       document.title = `${curated ? curated.ko : p.Title || query} · 생활 속 약물 정보`;
 
       renderProps(propsBox, p);
-      loadStructure(figure, cid, p.Title || query, alive, apiList);
-      loadDescription(descBox, cid, curated, alive, call, 1);
-      loadGhs(ghsBox, cid, alive, call, 1);
+      loadStructure(figure, cid, p.Title || query, alive);
+      loadDescription(descBox, cid, curated, alive, 1);
+      loadGhs(ghsBox, cid, alive, 1);
     }).catch((err) => {
       if (!alive()) return;
       meta.textContent = '';
       const drug = app.querySelector('.drug');
-      if (err.kind === 'notfound' || err.kind === 'empty' || err.kind === 'badrequest') {
+      if (err.kind === 'notfound' || err.kind === 'badrequest') {
         // 제목에 잘못 입력한 이름을 그대로 두지 않고, 바로 다시 검색할 수 있게 검색창을 보여 준다
         fill(title, '검색 결과 없음');
         document.title = '검색 결과 없음 · 생활 속 약물 정보';
@@ -427,22 +392,19 @@
           ? errorText(err, '약물', true)
           : `PubChem에서 ${quoted(query, '을', '를')} 찾지 못했어요. 철자를 확인하거나 다른 이름으로 다시 검색해 보세요.`;
         const { form } = searchForm({ typed: query, hint: '한글 이름은 처음 화면의 상비약 10종만 찾을 수 있어요.' });
-        fill(drug, head, errorBox(msg, null), form, apiPanel);
+        fill(drug, head, errorBox(msg, null), form);
       } else {
-        fill(drug, head, errorBox(errorText(err, '약물', true), RETRYABLE.has(err.kind) ? retry : null), apiPanel);
+        fill(drug, head, errorBox(errorText(err, '약물', true), RETRYABLE.has(err.kind) ? retry : null));
       }
     });
   }
 
-  function loadStructure(figure, cid, name, alive, apiList) {
-    // 기록은 화면 순서대로 남도록 먼저 만들고, 실제 요청은 차례가 오면 보낸다
-    const entry = logCall(apiList, '2D 구조 그림 (PUG REST)', urls.png(cid));
+  function loadStructure(figure, cid, name, alive) {
+    // 그림 요청도 다른 요청과 같은 줄에 세워 간격을 지킨다
     waitSlot().then(() => {
       if (!alive()) return;
       const img = h('img', { src: urls.png(cid), alt: `${name}의 2D 분자 구조 그림 (PubChem)`, width: 300, height: 300 });
-      img.addEventListener('load', () => entry.ok());
       img.addEventListener('error', () => {
-        entry.fail({ kind: 'image' }); // 그림 요청은 실패 이유(상태 코드)를 알 수 없다
         fill(figure.querySelector('.structure-box'), h('p', { class: 'muted' }, '구조 그림을 불러오지 못했어요.'));
       });
       const box = figure.querySelector('.structure-box');
@@ -473,10 +435,10 @@
     }
   }
 
-  function loadDescription(box, cid, curated, alive, call, attempt) {
+  function loadDescription(box, cid, curated, alive, attempt) {
     const url = urls.desc(cid);
     const heading = '어떤 약인가요?';
-    call(attempt > 1 ? '약물 설명 (PUG View) · 다시 시도' : '약물 설명 (PUG View)', url).then((json) => {
+    getJSON(url).then((json) => {
       if (!alive()) return;
       const all = parseDescriptions(json);
       const live = pickDescription(all, curated && curated.desc.source);
@@ -488,24 +450,21 @@
       } else {
         const tr = curated && curated.desc.source === live.source ? curated.desc : null;
         const same = tr && norm(tr.original) === norm(live.text);
-        // 읽는 순서: (원문이 바뀌었으면 경고) → 번역 → 원문 → 출처와 번역 안내 → 국내 허가사항 참고
+        // 읽는 순서: (원문이 바뀌었으면 경고) → 번역 → 원문 → 출처 → (번역이 없을 때만 그 이유) → 국내 허가사항 참고
+        // 번역과 원문은 배치만으로 구분되므로 따로 이름표를 달지 않는다
         if (tr && !same) {
           nodes.push(h('p', { class: 'tr-note tr-warn', role: 'note' },
             `주의: PubChem의 원문이 번역할 때(${D.translatedOn})와 달라졌어요. 번역은 이전 원문 기준이니 아래 최신 원문을 함께 확인하세요.`));
         }
-        if (tr) {
-          nodes.push(h('p', { class: 'desc-label' }, '번역 (참고용)'));
-          nodes.push(h('p', { class: 'desc-ko' }, tr.ko));
-        }
-        nodes.push(h('p', { class: 'desc-label' }, '원문 (영어)'));
+        if (tr) nodes.push(h('p', { class: 'desc-ko' }, tr.ko));
         nodes.push(h('blockquote', { class: 'desc-en', lang: 'en' }, live.text));
         const nlm = /LiverTox|MeSH/.test(live.source) ? ' · Source: National Library of Medicine' : '';
-        nodes.push(h('p', { class: 'src' }, '원문 출처: ', safeLink(live.url, live.source), nlm));
-        let trNote;
-        if (tr) trNote = same ? `번역은 ${D.translatedOn} 원문 기준으로 이 앱에서 옮겼어요.` : `번역한 날: ${D.translatedOn}`;
-        else if (curated) trNote = `번역은 ${curated.desc.source}의 설명을 옮긴 것인데, 지금 PubChem에서 그 설명을 찾지 못해 다른 출처의 원문만 보여 줘요.`;
-        else trNote = '번역은 상비약 목록의 10종만 제공해요.';
-        nodes.push(h('p', { class: 'tr-note' }, trNote));
+        nodes.push(h('p', { class: 'src' }, '출처: ', safeLink(live.url, live.source), nlm));
+        if (!tr) {
+          nodes.push(h('p', { class: 'tr-note' }, curated
+            ? `번역은 ${curated.desc.source}의 설명을 옮긴 것인데, 지금 PubChem에서 그 설명을 찾지 못해 다른 출처의 원문만 보여 줘요.`
+            : '번역은 상비약 목록의 10종만 제공해요.'));
+        }
         // 국내 허가사항 주석은 그 주석이 말하는 원문(번역한 출처)이 보일 때만 붙인다
         if (tr && curated.krNote) {
           nodes.push(h('p', { class: 'kr-note' }, h('strong', null, '국내 허가사항 참고: '), curated.krNote.text, ' (',
@@ -515,7 +474,7 @@
       fillSection(box, attempt, nodes);
     }).catch((err) => {
       if (!alive()) return;
-      const again = sectionRetry(box, heading, '설명을 다시 불러오는 중…', () => loadDescription(box, cid, curated, alive, call, attempt + 1));
+      const again = sectionRetry(box, heading, '설명을 다시 불러오는 중…', () => loadDescription(box, cid, curated, alive, attempt + 1));
       fillSection(box, attempt, h('h2', null, heading),
         err.kind === 'notfound'
           ? h('p', { class: 'muted' }, 'PubChem에 이 화합물의 설명문이 없어요.')
@@ -550,19 +509,21 @@
 
   const SIGNAL_KO = { Danger: '위험', Warning: '경고' };
 
-  function loadGhs(box, cid, alive, call, attempt) {
+  function loadGhs(box, cid, alive, attempt) {
     const url = urls.ghs(cid);
     const heading = '안전성 분류 (GHS)';
-    call(attempt > 1 ? 'GHS 분류 (PUG View) · 다시 시도' : 'GHS 분류 (PUG View)', url).then((json) => {
+    getJSON(url).then((json) => {
       if (!alive()) return;
       const groups = parseGhs(json).filter((g) => g.pictograms.length || g.signal || g.hazards.length);
+      // 첫 문장은 '기본 특성' 안내와 같은 형식으로, 주의할 점은 항목으로 나눈다
       const head = [
         h('h2', null, heading),
-        h('p', { class: 'panel-note' },
-          'PubChem에 실린 출처별 분류를 원문 그대로 보여 줘요(참고용). 출처마다 분류가 다를 수 있고, 한국 고시 문구가 아니에요.'),
-        h('p', { class: 'panel-note ghs-scope' },
-          'GHS 분류는 화학물질(원료)을 다룰 때의 위험 기준이라, 정해진 용량으로 약을 먹을 때의 안전성과는 기준이 달라요. ',
-          '복용은 제품 설명서를, 원료 취급은 물질안전보건자료(SDS)를 따르세요.'),
+        h('p', { class: 'panel-note' }, 'PubChem에 실린 출처별 분류를 원문 그대로 보여 줘요(참고용).'),
+        h('ul', { class: 'panel-points' },
+          h('li', null, '출처마다 분류가 다를 수 있고, 한국 고시 문구가 아니에요.'),
+          h('li', null,
+            'GHS 분류는 화학물질(원료)을 다룰 때의 위험 기준이라, 정해진 용량으로 약을 먹을 때의 안전성과는 기준이 달라요. ',
+            '복용은 제품 설명서를, 원료 취급은 물질안전보건자료(SDS)를 따르세요.')),
       ];
       if (!groups.length) {
         fillSection(box, attempt, head, h('p', { class: 'muted' }, 'PubChem에 GHS 분류 정보가 없어요.'));
@@ -576,7 +537,7 @@
         rest.length ? h('details', { class: 'more' }, h('summary', null, `출처 ${rest.length}개 더 보기`), h('div', { class: 'ghs-list' }, rest)) : null);
     }).catch((err) => {
       if (!alive()) return;
-      const again = sectionRetry(box, heading, '안전성 분류를 다시 불러오는 중…', () => loadGhs(box, cid, alive, call, attempt + 1));
+      const again = sectionRetry(box, heading, '안전성 분류를 다시 불러오는 중…', () => loadGhs(box, cid, alive, attempt + 1));
       fillSection(box, attempt, h('h2', null, heading),
         err.kind === 'notfound'
           ? h('p', { class: 'muted' }, 'PubChem에 GHS 분류 정보가 없어요.')
