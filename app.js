@@ -242,7 +242,14 @@
   function track(list, label, url, validate) {
     const entry = logCall(list, label, url);
     const p = getJSON(url).then((json) => {
-      if (validate) validate(json);
+      if (validate) {
+        try {
+          validate(json);
+        } catch (e) {
+          cache.delete(url); // 쓸 수 없는 응답(예: 빈 결과)은 저장하지 않아 다시 검색하면 실제로 다시 묻는다
+          throw e;
+        }
+      }
       return json;
     });
     p.then(() => entry.ok(), (err) => entry.fail(err));
@@ -454,6 +461,18 @@
     };
   }
 
+  // 칸을 채운다. 다시 시도로 불러온 경우에는 새로 그린 제목에 초점을 둔다(결과가 와도 읽던 자리를 잃지 않게).
+  function fillSection(box, attempt, ...kids) {
+    fill(box, ...kids);
+    if (attempt > 1) {
+      const h2 = box.querySelector('h2');
+      if (h2) {
+        h2.setAttribute('tabindex', '-1');
+        h2.focus({ preventScroll: true });
+      }
+    }
+  }
+
   function loadDescription(box, cid, curated, alive, call, attempt) {
     const url = urls.desc(cid);
     const heading = '어떤 약인가요?';
@@ -487,16 +506,17 @@
         else if (curated) trNote = `번역은 ${curated.desc.source}의 설명을 옮긴 것인데, 지금 PubChem에서 그 설명을 찾지 못해 다른 출처의 원문만 보여 줘요.`;
         else trNote = '번역은 상비약 목록의 10종만 제공해요.';
         nodes.push(h('p', { class: 'tr-note' }, trNote));
-        if (curated && curated.krNote) {
+        // 국내 허가사항 주석은 그 주석이 말하는 원문(번역한 출처)이 보일 때만 붙인다
+        if (tr && curated.krNote) {
           nodes.push(h('p', { class: 'kr-note' }, h('strong', null, '국내 허가사항 참고: '), curated.krNote.text, ' (',
             safeLink(curated.krNote.url, curated.krNote.src), ')'));
         }
       }
-      fill(box, nodes);
+      fillSection(box, attempt, nodes);
     }).catch((err) => {
       if (!alive()) return;
       const again = sectionRetry(box, heading, '설명을 다시 불러오는 중…', () => loadDescription(box, cid, curated, alive, call, attempt + 1));
-      fill(box, h('h2', null, heading),
+      fillSection(box, attempt, h('h2', null, heading),
         err.kind === 'notfound'
           ? h('p', { class: 'muted' }, 'PubChem에 이 화합물의 설명문이 없어요.')
           : errorBox(errorText(err, '설명문'), RETRYABLE.has(err.kind) ? again : null));
@@ -545,19 +565,19 @@
           '복용은 제품 설명서를, 원료 취급은 물질안전보건자료(SDS)를 따르세요.'),
       ];
       if (!groups.length) {
-        fill(box, head, h('p', { class: 'muted' }, 'PubChem에 GHS 분류 정보가 없어요.'));
+        fillSection(box, attempt, head, h('p', { class: 'muted' }, 'PubChem에 GHS 분류 정보가 없어요.'));
         return;
       }
       const cards = groups.map(ghsCard);
       const shown = cards.slice(0, 3);
       const rest = cards.slice(3);
-      fill(box, head,
+      fillSection(box, attempt, head,
         h('div', { class: 'ghs-list' }, shown),
         rest.length ? h('details', { class: 'more' }, h('summary', null, `출처 ${rest.length}개 더 보기`), h('div', { class: 'ghs-list' }, rest)) : null);
     }).catch((err) => {
       if (!alive()) return;
       const again = sectionRetry(box, heading, '안전성 분류를 다시 불러오는 중…', () => loadGhs(box, cid, alive, call, attempt + 1));
-      fill(box, h('h2', null, heading),
+      fillSection(box, attempt, h('h2', null, heading),
         err.kind === 'notfound'
           ? h('p', { class: 'muted' }, 'PubChem에 GHS 분류 정보가 없어요.')
           : errorBox(errorText(err, '안전성 분류'), RETRYABLE.has(err.kind) ? again : null));
@@ -590,6 +610,8 @@
       try { q = decodeURIComponent(m[1]).trim(); } catch (e) { q = ''; }
       const listed = q && listedByName(q);
       if (listed) { renderDrug(listed.query, listed); return; } // 예: #/search/aspirin → 목록의 아스피린
+      // 주소창에 한글을 직접 넣어도 PubChem으로 보내지 않고 검색창과 같은 길(목록 연결·안내)로 처리한다
+      if (/[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(q)) { search(q); return; }
       if (q && q.length <= 100) { renderDrug(q, null); return; }
     }
     const known = hash === '' || hash === '#' || hash === '#/';

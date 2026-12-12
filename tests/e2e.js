@@ -223,6 +223,15 @@ async function openDrug(page, hash) {
   }));
   check('paracetamol 검색 → 목록의 아세트아미노펜으로 연결(제목·꼬리표·번역)', para.h1.includes('아세트아미노펜') && para.ko && para.tag === '진통·해열제' && /같은 물질/.test(para.meta), JSON.stringify(para));
 
+  // 주소창에 한글을 직접 넣어도 PubChem으로 보내지 않는다(#/search/프로펜 → 이부프로펜)
+  const beforeHangul = pubchemReqs.length;
+  await page.evaluate(() => { location.hash = `#/search/${encodeURIComponent('프로펜')}`; });
+  const toIbu2 = await page.waitForFunction(() => location.hash === '#/drug/ibuprofen', null, { timeout: 5000 }).then(() => true, () => false);
+  await page.waitForTimeout(500);
+  const hangulSent = pubchemReqs.slice(beforeHangul).filter((r) => /%E[A-D]%/i.test(r.url)).length;
+  check('주소창 #/search/프로펜 → 한글을 PubChem에 보내지 않고 이부프로펜으로', toIbu2 && hangulSent === 0, `이동 ${toIbu2}, 한글 요청 ${hangulSent}회`);
+  await page.waitForFunction(LOADED, null, { timeout: 60000 });
+
   // 맞는 화면이 없는 주소
   await page.evaluate(() => { location.hash = '#/drug/no-such-drug'; });
   const notice = await page.waitForSelector('.notice', { timeout: 3000 }).then((el) => el.textContent(), () => null);
@@ -412,6 +421,34 @@ async function openDrug(page, hash) {
     }));
     check('칸 다시 시도 → 나머지 화면은 그대로 두고 설명만 다시 불러옴', v.kept === 'kept' && v.ko, JSON.stringify(v));
     check('칸 다시 시도 → API 기록에 "다시 시도" 요청이 남음', v.api.some((l) => l.includes('다시 시도')), v.api.join(' | '));
+    const focus = await p.evaluate(() => ({ tag: document.activeElement.tagName, inDesc: !!document.activeElement.closest('.desc') }));
+    check('칸 다시 시도 → 결과가 온 뒤에도 초점이 그 칸 제목에 남음', focus.tag === 'H2' && focus.inDesc, JSON.stringify(focus));
+    await c.close();
+  }
+
+  // (8-2) 서버 오류(500) → 전용 안내
+  {
+    const { c, p } = await mockedPage();
+    await p.route(/pug_view\/data\/compound\/\d+\/JSON\?heading=Record\+Description/, (route) => json(route, 500, {}));
+    await p.goto(BASE + '#/drug/caffeine');
+    await p.waitForFunction(LOADED, null, { timeout: 60000 });
+    const t = await p.textContent('.desc');
+    check('서버 오류(500) → "서버에서 오류가 났어요", 다시 시도 버튼', /서버에서 오류가 났어요/.test(t) && !!(await p.$('.desc .error button')), t.slice(0, 100));
+    await c.close();
+  }
+
+  // (8-3) 목록 약인데 번역한 출처(MeSH)가 없고 다른 출처 원문만 올 때 → 맞는 안내, 국내 허가사항 주석은 붙이지 않음
+  {
+    const { c, p } = await mockedPage();
+    await p.route(/pug_view\/data\/compound\/\d+\/JSON\?heading=Record\+Description/, (route) => json(route, 200, descJson('Cetirizine is a member of the class of piperazines.', 'ChEBI', 'https://www.ebi.ac.uk/chebi/')));
+    await p.goto(BASE + '#/drug/cetirizine');
+    await p.waitForFunction(LOADED, null, { timeout: 60000 });
+    const v = await p.evaluate(() => ({
+      note: [...document.querySelectorAll('.tr-note')].map((x) => x.textContent).join(' '),
+      kr: !!document.querySelector('.kr-note'),
+      ko: !!document.querySelector('.desc-ko'),
+    }));
+    check('번역 출처가 없을 때 → "다른 출처의 원문만" 안내, 번역·국내 주석 없음', /다른 출처의 원문만/.test(v.note) && !v.kr && !v.ko, JSON.stringify(v));
     await c.close();
   }
 
@@ -430,11 +467,16 @@ async function openDrug(page, hash) {
   // (9-2) 결과가 빈 응답(HTTP 200) → '찾지 못했어요', 기록은 '결과 없음'(404와 구분)
   {
     const { c, p } = await mockedPage();
-    await p.route('**/rest/pug/compound/name/**', (route) => json(route, 200, { PropertyTable: { Properties: [] } }));
+    let nameHits = 0;
+    await p.route('**/rest/pug/compound/name/**', (route) => { nameHits++; return json(route, 200, { PropertyTable: { Properties: [] } }); });
     await p.goto(BASE + '#/search/' + encodeURIComponent('emptyresult'));
     await p.waitForSelector('.error');
     const v = await p.evaluate(() => ({ err: document.querySelector('.error').textContent, api: [...document.querySelectorAll('.api-status')].map((s) => s.textContent) }));
     check('빈 결과(200) → "찾지 못했어요", 기록은 "결과 없음"', /찾지 못했어요/.test(v.err) && v.api[0] === '결과 없음', JSON.stringify(v));
+    // 빈 결과도 저장하지 않으므로, 같은 이름으로 다시 검색하면 실제로 다시 묻는다
+    await p.click('.search button[type=submit]');
+    await p.waitForTimeout(1500);
+    check('빈 결과 뒤 같은 이름 다시 검색 → 실제로 다시 요청', nameHits === 2, `이름 요청 ${nameHits}회`);
     await c.close();
   }
 
